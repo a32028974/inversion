@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Transposición / Inversión de Receta</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --card:#111826; --border:#243044; --muted:#9bb0cc;
+      --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --pri:#4c84ff;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:var(--font); background:var(--bg); color:#e8eef7;}
+    .wrap{max-width:1100px; margin:18px auto; padding:14px;}
+    .top{display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between;}
+    h1{font-size:18px; margin:0;}
+    .note{color:var(--muted); font-size:12px; line-height:1.35}
+    .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px;}
+    @media (max-width: 900px){ .grid{grid-template-columns:1fr;} }
+
+    .card{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px;}
+    .card h2{font-size:14px; margin:0 0 10px 0; opacity:.95}
+    .row{display:flex; gap:10px; flex-wrap:wrap;}
+    .field{display:flex; flex-direction:column; gap:6px; min-width:140px; flex:1;}
+    label{font-size:12px; color:var(--muted)}
+    input, select{
+      padding:10px 12px; border-radius:12px; border:1px solid #2b3a52;
+      background:#0f1622; color:#e8eef7; font-size:16px; outline:none;
+    }
+    input:focus, select:focus{border-color:var(--pri)}
+    .pill{display:inline-flex; gap:8px; align-items:center; padding:6px 10px; border-radius:999px;
+      border:1px solid var(--border); background:#0f1622; font-size:12px; color:var(--muted);}
+    .status{margin-top:10px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+    .msg{font-size:12px; padding:8px 10px; border-radius:12px; border:1px solid var(--border); background:#0f1622; color:var(--muted)}
+    .msg.ok{border-color:rgba(34,197,94,.35); color:#bdf7cf}
+    .msg.warn{border-color:rgba(245,158,11,.35); color:#ffe1a6}
+    .msg.err{border-color:rgba(239,68,68,.35); color:#ffd1d1}
+
+    .big{
+      margin-top:10px;
+      background:#0f1622; border:1px dashed #2b3a52; border-radius:14px;
+      padding:12px;
+      font-weight:800;
+      letter-spacing:.5px;
+      font-size:18px;
+      line-height:1.6;
+    }
+    .big .line{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap}
+    .big .k{opacity:.85; font-weight:700}
+    .big .v{color:#fff}
+    .btns{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;}
+    button{
+      cursor:pointer; border:0; border-radius:12px; padding:10px 14px; font-weight:800; font-size:14px;
+    }
+    .b1{background:var(--pri); color:#07101e}
+    .b2{background:#334155; color:#e8eef7}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Inversión / Transposición de receta (cil + ⇄ cil -)</h1>
+        <div class="note">
+          Regla: <b>Esf’ = Esf + Cil</b> · <b>Cil’ = -Cil</b> · <b>Eje’ = Eje ± 90</b> (ajustado a 0–180)
+        </div>
+      </div>
+
+      <div class="pill">
+        Modo:
+        <select id="mode">
+          <option value="toPlus">Mostrar en CIL + (positivo)</option>
+          <option value="toMinus">Mostrar en CIL - (negativo)</option>
+          <option value="both" selected>Mostrar ambos</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- ENTRADA -->
+      <div class="card">
+        <h2>Entrada (lo que te dan / lo que cargan los chicos)</h2>
+
+        <div class="row">
+          <div class="field">
+            <label>Ojo</label>
+            <select id="eye">
+              <option value="OD">OD</option>
+              <option value="OI">OI</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Esférico (Esf)</label>
+            <input id="sph" placeholder="+2.25 / -1.00" inputmode="decimal">
+          </div>
+
+          <div class="field">
+            <label>Cilindro (Cil)</label>
+            <input id="cyl" placeholder="-1.75 / +0.75" inputmode="decimal">
+          </div>
+
+          <div class="field">
+            <label>Eje (0–180)</label>
+            <input id="axis" placeholder="25" inputmode="numeric">
+          </div>
+        </div>
+
+        <div class="status">
+          <div id="msg" class="msg">Escribí Esf/Cil/Eje y te calcula solo.</div>
+          <div class="pill">
+            Redondeo:
+            <select id="round">
+              <option value="none" selected>Sin redondeo</option>
+              <option value="0.25">A 0.25</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btns">
+          <button class="b1" id="btnCopy">Copiar resultado</button>
+          <button class="b2" id="btnClear">Limpiar</button>
+        </div>
+      </div>
+
+      <!-- SALIDA -->
+      <div class="card">
+        <h2>Resultado (inversión / transposición)</h2>
+
+        <div class="big" id="out">
+          <div class="line"><span class="k">OD:</span> <span class="v">—</span></div>
+          <div class="line"><span class="k">CIL +:</span> <span class="v">—</span></div>
+          <div class="line"><span class="k">CIL -:</span> <span class="v">—</span></div>
+        </div>
+
+        <div class="note" style="margin-top:10px">
+          ✅ Si Cil = 0, el eje no importa (y no se muestra).<br>
+          ✅ Si Cil ≠ 0, el eje debe estar 0–180.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  function parseNum(s){
+    if(!s) return null;
+    const t = s.toString().trim().replace(",", ".");
+    if(t === "") return null;
+    const n = Number(t);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function fmtSigned(n){
+    if(n === null) return "—";
+    // mostrar con signo siempre
+    const sign = n >= 0 ? "+" : "";
+    // evitar -0.00
+    const clean = Math.abs(n) < 1e-9 ? 0 : n;
+    return sign + clean.toFixed(2).replace(/\.00$/, ".00");
+  }
+
+  function roundTo(n, step){
+    return Math.round(n / step) * step;
+  }
+
+  function normAxis(a){
+    // normaliza a rango 0–180 (si cae 180 queda 180)
+    if(a === null) return null;
+    let x = a % 180;
+    if(x < 0) x += 180;
+    // si ponen 180 lo dejamos como 180
+    if(Math.abs(a - 180) < 1e-9) x = 180;
+    return x;
+  }
+
+  function axisPlus90(a){
+    if(a === null) return null;
+    let x = a + 90;
+    if(x > 180) x -= 180;
+    if(x === 0) x = 180; // opcional: si preferís 0 en vez de 180, sacá esta línea
+    return x;
+  }
+
+  function buildLine(eye, sph, cyl, axis){
+    const hasCyl = cyl !== null && Math.abs(cyl) > 1e-9;
+    if(!hasCyl){
+      return `${eye}  Esf ${fmtSigned(sph)}  Cil +0.00`;
+    }
+    return `${eye}  Esf ${fmtSigned(sph)}  Cil ${fmtSigned(cyl)}  en ${axis}°`;
+  }
+
+  function transpose(sph, cyl, axis){
+    // Esf' = Esf + Cil
+    // Cil' = -Cil
+    // Eje' = Eje ± 90
+    const sph2 = sph + cyl;
+    const cyl2 = -cyl;
+    const axis2 = axisPlus90(axis);
+    return { sph2, cyl2, axis2 };
+  }
+
+  function setMsg(type, text){
+    const el = $("msg");
+    el.className = "msg" + (type ? " " + type : "");
+    el.textContent = text;
+  }
+
+  function update(){
+    const eye = $("eye").value;
+
+    let sph = parseNum($("sph").value);
+    let cyl = parseNum($("cyl").value);
+    let axis = parseNum($("axis").value);
+
+    const roundMode = $("round").value;
+    const step = roundMode === "0.25" ? 0.25 : null;
+
+    const mode = $("mode").value;
+
+    // Validaciones básicas
+    if(sph === null && cyl === null && axis === null){
+      $("out").innerHTML = `
+        <div class="line"><span class="k">${eye}:</span> <span class="v">—</span></div>
+        <div class="line"><span class="k">CIL +:</span> <span class="v">—</span></div>
+        <div class="line"><span class="k">CIL -:</span> <span class="v">—</span></div>`;
+      setMsg("", "Escribí Esf/Cil/Eje y te calcula solo.");
+      return;
+    }
+
+    if(step){
+      if(sph !== null) sph = roundTo(sph, step);
+      if(cyl !== null) cyl = roundTo(cyl, step);
+    }
+
+    const hasCyl = cyl !== null && Math.abs(cyl) > 1e-9;
+
+    if(hasCyl){
+      if(axis === null){
+        setMsg("err", "Falta el eje: si Cil ≠ 0, el eje es obligatorio.");
+        axis = 0;
+      }
+      axis = normAxis(axis);
+      if(axis < 0 || axis > 180){
+        setMsg("err", "El eje debe estar entre 0 y 180.");
+        axis = clamp(axis, 0, 180);
+      }
+    }else{
+      // si no hay cilindro, el eje no importa
+      axis = null;
+    }
+
+    if(sph === null) sph = 0;    // para poder calcular si cargan solo cil
+    if(cyl === null) cyl = 0;
+
+    // Calculamos ambas formas (cil+ y cil-)
+    // Si el cilindro es negativo, ya está en cil-. Si es positivo, está en cil+.
+    let minusForm = { sph, cyl, axis }; // cil- ideal
+    let plusForm  = { sph, cyl, axis }; // cil+ ideal
+
+    if(cyl < 0){
+      // entrada en cil- -> transponer a cil+
+      const t = transpose(sph, cyl, axis);
+      plusForm = { sph: t.sph2, cyl: t.cyl2, axis: t.axis2 };
+    }else if(cyl > 0){
+      // entrada en cil+ -> transponer a cil-
+      const t = transpose(sph, cyl, axis);
+      minusForm = { sph: t.sph2, cyl: t.cyl2, axis: t.axis2 };
+    }else{
+      // sin cil -> ambos iguales
+      plusForm = { sph, cyl: 0, axis: null };
+      minusForm = { sph, cyl: 0, axis: null };
+    }
+
+    const linePlus  = buildLine(eye, plusForm.sph,  plusForm.cyl,  plusForm.axis);
+    const lineMinus = buildLine(eye, minusForm.sph, minusForm.cyl, minusForm.axis);
+
+    // Mensaje estado OK / warning
+    if(hasCyl){
+      setMsg("ok", "OK. Transposición calculada en vivo ✅");
+    }else{
+      setMsg("warn", "Cil = 0. El eje no importa (no se muestra).");
+    }
+
+    // Render salida según modo
+    let html = `<div class="line"><span class="k">${eye}:</span> <span class="v">${buildLine(eye, sph, cyl, axis)}</span></div>`;
+    if(mode === "toPlus"){
+      html += `<div class="line"><span class="k">CIL +:</span> <span class="v">${linePlus}</span></div>`;
+    }else if(mode === "toMinus"){
+      html += `<div class="line"><span class="k">CIL -:</span> <span class="v">${lineMinus}</span></div>`;
+    }else{
+      html += `<div class="line"><span class="k">CIL +:</span> <span class="v">${linePlus}</span></div>`;
+      html += `<div class="line"><span class="k">CIL -:</span> <span class="v">${lineMinus}</span></div>`;
+    }
+
+    $("out").innerHTML = html;
+
+    // Guardar en dataset para copiar
+    $("out").dataset.copy = (mode === "toPlus")
+      ? linePlus
+      : (mode === "toMinus")
+        ? lineMinus
+        : `${linePlus}\n${lineMinus}`;
+  }
+
+  function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+
+  // Copiar resultado
+  $("btnCopy").addEventListener("click", async ()=>{
+    const text = $("out").dataset.copy || "";
+    if(!text.trim()){ return; }
+    try{
+      await navigator.clipboard.writeText(text);
+      setMsg("ok", "Copiado ✅");
+      setTimeout(()=>update(), 700);
+    }catch{
+      setMsg("warn", "No pude copiar (bloqueo del navegador). Seleccioná y copiá manual.");
+    }
+  });
+
+  // Limpiar
+  $("btnClear").addEventListener("click", ()=>{
+    $("sph").value = "";
+    $("cyl").value = "";
+    $("axis").value = "";
+    $("eye").value = "OD";
+    $("mode").value = "both";
+    $("round").value = "none";
+    update();
+  });
+
+  // Live update mientras escriben
+  ["eye","mode","round","sph","cyl","axis"].forEach(id=>{
+    $(id).addEventListener("input", update);
+    $(id).addEventListener("change", update);
+    $(id).addEventListener("keydown", (e)=>{
+      if(e.key === "Enter"){ e.preventDefault(); update(); }
+    });
+  });
+
+  update();
+</script>
+</body>
+</html>
